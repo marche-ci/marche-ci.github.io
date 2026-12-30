@@ -1,5 +1,176 @@
 <!DOCTYPE html>
 <html lang="fr">
-<head><meta charset="UTF-8"><title>Marché-CI</title></head>
-<body><h1>Marché-CI arrive bientôt</h1></body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Marché CI - Marché local </title><link rel="icon" href="logo.jpg"><meta name="description" content="Mon Marché CI, le marché local de Daloa en Côte d'Ivoire. Commandez chez les boutiques sur WhatsApp.">
+<link rel="manifest" href="manifest.json">
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f4f6f4;padding-bottom:75px}
+header{background:#0a7a42;color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:26px}
+header p{margin:4px 0 0;opacity:.9}
+.search{padding:14px}
+.search input{width:100%;padding:1p4px;border:1px solid #ddd;border-radius:14px;font-size:16px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:0 14px 6px}
+.cats button{border:0;background:#e3efe7;padding:9px 14px;border-radius:20px;white-space:nowrap}
+.cats button.on{background:#0a7a42;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 8px #0001;position:relative}
+.emoji{font-size:42px}
+.card h3{margin:8px 0 4px;font-size:17px}
+.card p{margin:2px 0;color:#666;font-size:14px}
+.heart{position:absolute;top:10px;right:10px;border:0;background:none;font-size:22px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;box-shadow:0 -2px 10px #0002}
+nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:13px}
+nav button.on{color:#0a7a42;font-weight:bold}
+.page{display:none}.page.on{display:block}
+.detail{padding:18px}
+.big{font-size:70px;text-align:center;padding:24px;background:#fff;border-radius:18px}
+.btn{display:block;text-align:center;background:#25d366;color:#fff;padding:15px;border-radius:14px;text-decoration:none;font-weight:bold;margin-top:14px}
+.back{border:0;background:#e3efe7;padding:10px 16px;border-radius:12px}
+form{padding:16px}form input,form select,form textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:12px;font-size:16px}
+form button{width:100%;padding:15px;border:0;border-radius:14px;background:#0a7a42;color:#fff;font-weight:bold;font-size:16px}
+.vide{text-align:center;color:#777;padding:40px 16px}
+</style>
+</head>
+<body>
+<header><h1 onclick="adminTap()">🛒 Marché CI</h1><p>Les magasins de Côte d'Ivoire, près de chez toi</p></header>
+
+<div id="p-accueil" class="page on">
+  <div class="search"><input id="q" placeholder="🔍 Chercher un magasin, un produit..." oninput="afficher()"></div>
+  <div class="cats" id="cats"></div>
+  <div class="grid" id="liste"></div>
+</div>
+
+<div id="p-detail" class="page"><div class="detail" id="detail"></div></div>
+
+<div id="p-favoris" class="page"><div class="grid" id="listeFav"></div></div>
+
+<div id="p-ajouter" class="page">
+  <form onsubmit="ajouter(event)">
+    <h2>➕ Ajouter mon magasin</h2>
+    <input id="f-nom" placeholder="Nom du magasin" required>
+    <select id="f-cat">
+      <option>Alimentation</option><option>Mode</option><option>Électronique</option>
+      <option>Beauté</option><option>Services</option><option>Auto</option><option>Autre</option>
+    </select>
+    <input id="f-ville" placeholder="Ville (ex : Bouaké)" required>
+    <input id="f-tel" placeholder="Numéro WhatsApp (ex : 2250700000000)">
+    <textarea id="f-desc" 
+    placeholder="Qu'est-ce que tu vends ?"></textarea>
+    <label>Photo du magasin</label><input type="file" id="f-photo" accept="image/*">
+    <button>Publier mon magasin</button>
+  </form>
+</div>
+
+<nav>
+  <button id="n-accueil" class="on" onclick="aller('accueil')">🏠<br>Accueil</button>
+  <button id="n-magasins" onclick="aller('magasins')">🏪<br>Magasins</button>
+  <button id="n-favoris" onclick="aller('favoris')">❤️<br>Favoris</button>
+  <button id="n-ajouter" onclick="aller('ajouter')">➕<br>Ajouter</button>
+</nav>
+
+<script>
+let magasins=[
+ {nom:"Luciole Shop",cat:"Mode",ville:"Yakro",emoji:"👗",tel:"",desc:"Vêtements et accessoires pour femmes."},
+ {nom:"Ebencash Center",cat:"Services",ville:"Yakro",emoji:"💸",img:"ebencash.jpg",tel:"2250707720723",desc:"Recyclage de pneus."},
+ {nom:"Quincaillerie Haramane",cat:"Services",ville:"Yakro",emoji:"🔨",img:"haramane.jpg",tel:"2250747479854",desc:"Quincaillerie."},
+];
+let perso=JSON.parse(localStorage.getItem("mesMagasins")||"[]");
+magasins=magasins.concat(perso);
+let favs=JSON.parse(localStorage.getItem("favs")||"[]");
+let catChoisie="Tout";
+let cats=["Tout","Alimentation","Mode","Électronique","Beauté","Services","Auto","Autre"];
+document.getElementById("cats").innerHTML=cats.map(c=>
+ `<button class="${c==catChoisie?'on':''}" onclick="catChoisie='${c}';afficher()">${c}</button>`).join("");
+
+function carte(m){
+let i=magasins.indexOf(m);
+return `<div class="card" onclick="voir(${i})">
+${m.img?`<img src="${m.img}" style="width:100%;height:110px;object-fit:cover;border-radius:12px">`:""}
+<button class="heart" onclick="event.stopPropagation();fav(${i})">${favs.includes(m.nom)?"❤️":"🤍"}</button>${admin&&perso.includes(m)?'<button onclick="event.stopPropagation();suppr('+i+')" style="position:absolute;top:8px;left:8px;background:white;border:none;border-radius:50%;width:36px;height:36px;font-size:18px;z-index:2">🗑️</button>':''}
+<div class="emoji">${m.emoji||"🏪"}</div><h3>${m.nom}</h3>
+<p>${m.cat}</p><p>📍 ${m.ville}</p></div>`;
+}
+let admin=false,taps=0;
+function adminTap(){
+taps++;
+if(taps<5)return;
+taps=0;
+let c=prompt("Code admin");
+if(c!="1234"){alert("Code incorrect");return}
+admin=true;
+afficher();
+alert("Mode admin activé");
+}
+function suppr(i){
+let c=prompt("Code admin");
+if(c!="4321"){alert("Code incorrect");return}
+if(!confirm("Supprimer ce magasin ?"))return;
+let j=perso.indexOf(magasins[i]);
+if(j>-1)perso.splice(j,1);
+magasins.splice(i,1);
+localStorage.setItem("mesMagasins",JSON.stringify(perso));
+afficher();
+alert("Magasin supprimé");
+}
+function afficher(){
+ document.getElementById("cats").innerHTML=cats.map(c=>
+  `<button class="${c==catChoisie?'on':''}" onclick="catChoisie='${c}';afficher()">${c}</button>`).join("");
+ let q=document.getElementById("q").value.toLowerCase();
+ let r=magasins.filter(m=>(catChoisie=="Tout"||m.cat==catChoisie)&&
+  (m.nom+" "+m.cat+" "+m.ville+" "+m.desc).toLowerCase().includes(q));
+ document.getElementById("liste").innerHTML=r.length?r.map(carte).join(""):`<div class="vide">Aucun magasin trouvé 😕</div>`;
+ let f=magasins.filter(m=>favs.includes(m.nom));
+ document.getElementById("listeFav").innerHTML=f.length?f.map(carte).join(""):`<div class="vide">Pas encore de favoris 🤍<br>Clique sur le cœur d'un magasin.</div>`;
+}
+function aller(p){
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("on"));
+ document.querySelectorAll("nav button").forEach(x=>x.classList.remove("on"));
+ if(p=="magasins"){p="accueil";catChoisie="Tout";document.getElementById("q").value="";afficher();
+   document.getElementById("n-magasins").classList.add("on");}
+ else document.getElementById("n-"+p).classList.add("on");
+ document.getElementById("p-"+p).classList.add("on");
+ window.scrollTo(0,0);
+}
+function voir(i){
+ let m=magasins[i];
+ document.getElementById("detail").innerHTML=`
+  <button class="back" onclick="aller('accueil')">⬅ Retour</button>
+  <div class="big">${m.emoji||"🏪"}</div>
+  <h2>${m.nom}</h2><p>🏷️ ${m.cat}</p><p>📍 ${m.ville}</p><p>${m.desc||""}</p>
+  ${m.tel?`<a class="btn" href="https://wa.me/${m.tel}?text=${encodeURIComponent("Bonjour "+m.nom+", je viens de Marché CI 🛒")}">💬 Contacter sur WhatsApp</a>`
+        :`<p class="vide">Numéro WhatsApp pas encore ajouté</p>`}`;
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("on"));
+ document.getElementById("p-detail").classList.add("on");
+ window.scrollTo(0,0);
+}
+function fav(i){
+ let n=magasins[i].nom;
+ favs=favs.includes(n)?favs.filter(x=>x!=n):favs.concat(n);
+ localStorage.setItem("favs",JSON.stringify(favs));afficher();
+}
+function ajouter(e){
+e.preventDefault();
+let m={nom:document.getElementById("f-nom").value,cat:document.getElementById("f-cat").value,ville:document.getElementById("f-ville").value,tel:document.getElementById("f-tel").value.replace(/\D/g,""),desc:document.getElementById("f-desc").value,emoji:"🏪",img:""};
+let f=document.getElementById("f-photo").files[0];
+let finir=()=>{perso.push(m);magasins.push(m);localStorage.setItem("mesMagasins",JSON.stringify(perso));alert("✅ Magasin ajouté !");e.target.reset();aller("magasins");afficher();};
+if(!f){finir();return;}
+let r=new FileReader();
+r.onload=()=>{let im=new Image();im.onload=()=>{let c=document.createElement("canvas");let s=Math.min(1,800/im.width);c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);m.img=c.toDataURL("image/jpeg",0.7);finir();};im.src=r.result;};
+r.readAsDataURL(f);
+}
+afficher();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+<a href="https://wa.me/2250584851575?text=Bonjour,%20je%20viens%20de%20Mon%20Marché%20CI" target="_blank" style="position:fixed;bottom:90px;right:20px;background:#25D366;color:white;padding:15px 20px;border-radius:50px;text-decoration:none;font-weight:bold;box-shadow:0 4px 10px rgba(0,0,0,0.3);z-index:999;">💬 le createur </a><div style="background:white;border-radius:25px;overflow:hidden;;width:46%;box-shadow:0 4px 15px rgba(0,0,0,0.1);font-family:Arial;margin:20px;">
+
+
+
+
+
+</>
+</div><!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8d01dc86d5c44898ba2bcc2d9d3e0d6c"}'></script><!-- End Cloudflare Web Analytics --></body>
 </html>

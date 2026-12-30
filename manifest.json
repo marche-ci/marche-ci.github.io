@@ -1,0 +1,11 @@
+{
+  "name": "Marché CI",
+  "short_name": "Marché CI",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0a7a42",
+  "icons": [
+    { "src": "salon.jpg", "sizes": "512x512", "type": "image/jpeg" }
+  ]
+}
